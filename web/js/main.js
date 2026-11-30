@@ -284,7 +284,7 @@ async function main() {
     const hitsOut = {};
     drawStatic(cctx, vp, w, {
       lens: state.lens, showResources: state.showResources, resourceFilter: state.resourceFilter, selectedCity: state.selectedCity, hits: hitsOut,
-      layers: staticLayers, app,
+      layers: staticLayers, app, edgeFog: false, // Chile: más allá del borde sigue el mundo (ext/mundo), sin niebla
     });
     if (detailActive(s, v)) {
       const dHits = {};

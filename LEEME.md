@@ -17,6 +17,8 @@ Enlaces útiles: `#city=13123` (Providencia), `#state=13` (RM), `#rubro=segurida
 - 16 regiones y 345 comunas. Rapa Nui, Salas y Gómez, Juan Fernández y las Desventuradas van en recuadros punteados frente
   a su latitud, agrandadas (`chile/islas.py`). El Territorio Chileno Antártico (53° a 90° O) va en un recuadro bajo el cabo
   de Hornos, en proyección polar y reducido a un décimo (×0,1), con la Antártida de Natural Earth y relieve Terrarium.
+- Fuera del mapa sigue el resto del mundo (Sudamérica y el Pacífico, Natural Earth y relieve Terrarium) con el mismo tono
+  apagado de los países vecinos, sus fronteras y nombres (`web/js/ext/mundo`).
 - Menú **Rubro ▾** en el dock: enfoca lentes, íconos y ficha en un rubro. Menús **Región ▾ / Comuna ▾** arriba.
 - Íconos en su dirección real: salud (DEIS), seguridad (Carabineros, PDI, Bomberos, Defensa), colegios (Mineduc, con el
   rubro Educación), centrales eléctricas, faenas mineras activas y embalses (CNE, SERNAGEOMIN y DGA, con Prosperidad),
@@ -48,6 +50,7 @@ chile/grillas.sh                                              # grillas finas de
 .venv/bin/python chile/recursos.py       # centrales, faenas, embalses, tránsito → resources.json + recursos.json
 .venv/bin/python chile/colegios.py       # colegios → resources.json
 python3 chile/flujos.py                  # trade.json (personas, marítima, aérea)
+.venv/bin/python chile/mundo.py          # resto del mundo: mundo.json + mundo_relieve.png (Terrarium z5 en raw/terrarium_mundo)
 ```
 `chile/economia.py` (PIB regional y comunal estimado) lo usa `build.py`.
 

@@ -5,7 +5,7 @@
 // layers/: static map layers (roads, rail, ports, forts, wonders, trade routes) and their toggles.
 // cityView/: la vista de comuna (habitantes simulados de la RM en citizens.json, salud y colegios de cities.json).
 // Chile: Consejeros depende de datos de EE. UU. (ocupaciones, QCEW, DoD…); queda fuera por ahora.
-const MODULES = ["./layers/index.js", "./salud/index.js", "./rubros/index.js", "./maravillas/index.js", "./islas/index.js", "./cityView/index.js"];
+const MODULES = ["./mundo/index.js", "./layers/index.js", "./salud/index.js", "./rubros/index.js", "./maravillas/index.js", "./islas/index.js", "./cityView/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));
