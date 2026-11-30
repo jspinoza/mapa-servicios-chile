@@ -85,6 +85,17 @@ def relieve():
     LON = np.degrees(np.radians(LON0) + th / NN)
     LAT = np.degrees(np.arcsin(s))
 
+    # recuadro antártico: sus píxeles muestran la Antártida real con la misma proyección polar del recuadro (islas.ANT),
+    # así el sector chileno (hexágonos) queda como una cuña de un continente que sigue a los lados, no como una isla
+    import islas
+    ant = next(b for b in json.load(open(os.path.join(DATA, "world.json"), encoding="utf-8"))["insets"] if b["id"] == "antartica")
+    dentro = (X >= ant["x0"]) & (X <= ant["x1"]) & (Y >= ant["y0"]) & (Y <= ant["y1"])
+    A = islas.ANT
+    ky = (LAT[dentro] - A["polo"][1]) * islas.KM_GRADO / A["k"]
+    kx = (LON[dentro] - A["polo"][0]) * islas.KM_GRADO * np.cos(np.radians(LAT[dentro])) / A["k"]
+    LON[dentro] = (A["meridiano"] + np.degrees(np.arctan2(kx, ky)) + 180) % 360 - 180
+    LAT[dentro] = np.maximum(-90 + np.hypot(kx, ky) / islas.KM_GRADO, -90)
+
     # elevación desde las teselas z5
     Z = 5
     elev = np.full(X.shape, np.nan)
@@ -110,7 +121,14 @@ def relieve():
     geoms = [shape(f["geometry"]) for f in gj["features"] if f["properties"].get("ADM0_A3") not in FUERA]
     tierra = shapely.union_all([g for g in geoms if g.intersects(VENTANA)]).intersection(VENTANA)
     shapely.prepare(tierra)
-    land = shapely.contains_xy(tierra, LON, LAT)
+    land = shapely.contains_xy(tierra, LON, LAT) & ~dentro
+    # la Antártida (con sus barreras de hielo) solo dentro del recuadro
+    from shapely.ops import unary_union
+    hielo = [shape(h["geometry"]).buffer(0) for h in json.load(open(os.path.join(HERE, "raw", "ne", "ne_10m_antarctic_ice_shelves.geojson"), encoding="utf-8"))["features"]]
+    ata = unary_union([shape(f["geometry"]).buffer(0) for f in gj["features"] if f["properties"].get("ADM0_A3") == "ATA"] + hielo)
+    shapely.prepare(ata)
+    antartida = dentro & shapely.contains_xy(ata, LON, LAT)
+    land = land | antartida
 
     # color de base por altura (tierras bajas verdes, mesetas pardas, cordillera gris, nieve), luego sombreado
     def lerp(a, b, t):
@@ -119,6 +137,8 @@ def relieve():
     c = lerp(c, np.array([150, 136, 98], float), (elev - 150) / 700)
     c = lerp(c, np.array([150, 140, 125], float), (elev - 1200) / 1600)
     c = lerp(c, np.array([226, 228, 232], float), (elev - 4300) / 900)
+    # hielo: blanco grisáceo que se aclara con la altura
+    c = np.where(antartida[..., None], lerp(np.array([196, 202, 210], float) * np.ones(X.shape + (3,)), np.array([238, 240, 244], float), elev / 2500), c)
     gy, gx = np.gradient(elev, KM * 1000)
     hs = np.clip(.75 + 1.6 * (-gx * .7 + gy * .7) / np.sqrt(1 + gx ** 2 + gy ** 2), .35, 1.35)
     c = c * hs[..., None]
@@ -142,7 +162,7 @@ def relieve():
     mar = mar + np.array([-1, 1, 5], float)   # el agua de la grilla lleva textura encima: medido, queda así de azul
     mar = np.where(es_costa, costa_c, mar)
     # al sur de los 60° S, océano profundo parejo: la Antártida va en su recuadro, no en su lugar real
-    sur = np.clip((-58.5 - LAT) / 1.5, 0, 1)[..., None]
+    sur = (np.clip((-58.5 - LAT) / 1.5, 0, 1) * ~dentro)[..., None]
     mar = mar + (oceano + (hondo - oceano) * .85 + np.array([-1, 1, 5]) - mar) * sur
     c = np.where(land[..., None], c, mar)
     rgba = np.zeros(X.shape + (4,), np.uint8)
