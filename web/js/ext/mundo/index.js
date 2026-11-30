@@ -30,19 +30,40 @@ export async function install(app) {
     im.onload = () => { img = im; app.invalidate?.(); };
     im.src = `data/${rel.src}`;
   }
+  // Zona donde va el mundo: todo lo que está fuera del rectángulo del mapa MÁS los hexágonos extranjeros de la grilla
+  // (Argentina, Bolivia, Perú), para que el resto del mundo se vea igual a ambos lados del borde. Enrollado: el
+  // rectángulo grande en un sentido, el del mapa en el otro (hueco) y los hexágonos en el primero (rellenan).
+  let zona = null;
+  const zonaDe = (w) => {
+    if (zona) return zona;
+    const W = w.raw.width, H = w.raw.height, big = 1e5, g = w.grid, own = w.raw.owner;
+    const z = new Path2D();
+    z.moveTo(-big, -big); z.lineTo(W + big, -big); z.lineTo(W + big, H + big); z.lineTo(-big, H + big); z.closePath();
+    z.moveTo(0, 0); z.lineTo(0, H); z.lineTo(W, H); z.lineTo(W, 0); z.closePath();
+    const K = g.corners.map(([x, y]) => [x * 1.03, y * 1.03]);
+    const orden = [0, 1, 2, 3, 4, 5]; // ángulo creciente con y hacia abajo: mismo sentido que el rectángulo grande
+    for (let i = 0; i < g.size; i++) {
+      if (own[i] !== -2) continue; // FOREIGN
+      const x = g.cx(i), y = g.cy(i);
+      orden.forEach((k, n) => (n ? z.lineTo : z.moveTo).call(z, x + K[k][0], y + K[k][1]));
+      z.closePath();
+    }
+    return (zona = z);
+  };
   app.registerStaticLayer({
-    // sobre la niebla del borde (z 70), recortada a lo que queda FUERA del rectángulo del mapa: dentro, la grilla ya
-    // dibuja los países vecinos con sus hexágonos
-    id: "mundo", z: 72,
+    // después de la tierra y la grilla (z 40) y antes de ríos y fronteras (z 50): la frontera amarilla de Chile queda
+    // encima. Va sobre los hexágonos extranjeros y fuera del mapa.
+    id: "mundo", z: 45,
     sig: () => (img ? "img" : "plano"),
     draw(ctx, vp, w) {
-      const s = vp.s, W = w.raw.width, H = w.raw.height, big = 1e5;
-      const fuera = new Path2D();
-      fuera.rect(-big, -big, 2 * big + W, 2 * big + H);
-      fuera.rect(0, 0, W, H);
+      if (w !== app.w) return; // la grilla fina no
+      const s = vp.s, W = w.raw.width, H = w.raw.height;
       ctx.save();
-      ctx.clip(fuera, "evenodd");
+      ctx.clip(zonaDe(w), "nonzero");
       if (img) {
+        // más allá de la imagen, el mismo océano profundo que trae ella en sus bordes
+        ctx.fillStyle = "rgb(17,37,61)";
+        ctx.fillRect(-1e5, -1e5, 2e5 + W, 2e5 + H);
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, rel.x0, rel.y0, rel.x1 - rel.x0, rel.y1 - rel.y0);
       } else {

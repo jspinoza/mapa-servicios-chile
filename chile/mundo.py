@@ -17,7 +17,7 @@ sys.path.insert(0, HERE)
 from simular_rm import proj  # noqa: E402
 
 DATA = os.path.join(ROOT, "web", "data")
-VENTANA = box(-125, -62, -20, 16)
+VENTANA = box(-180, -62, 0, 40)
 FUERA = {"CHL", "ATA"}
 
 
@@ -68,8 +68,8 @@ def relieve():
     from simular_rm import RE, NN, CC, RHO0, LON0
 
     pr = json.load(open(os.path.join(DATA, "world.json"), encoding="utf-8"))["projection"]
-    KM = 4.0
-    x0, y0, x1, y1 = -900.0, -2300.0, 4900.0, 5400.0
+    KM = 6.0
+    x0, y0, x1, y1 = -6000.0, -6000.0, 9000.0, 10000.0   # mucho más que la pantalla más alejada
     W, H = int((x1 - x0) / KM), int((y1 - y0) / KM)
     xs = x0 + (np.arange(W) + .5) * KM
     ys = y0 + (np.arange(H) + .5) * KM
@@ -91,15 +91,17 @@ def relieve():
     tx = (LON + 180) / 360 * 2 ** Z
     lr = np.radians(np.clip(LAT, -85, 85))
     ty = (1 - np.log(np.tan(lr) + 1 / np.cos(lr)) / np.pi) / 2 * 2 ** Z
-    for path in glob.glob(os.path.join(HERE, "raw", "terrarium_mundo", "*.png")):
+    # primero z4 (todo el hemisferio) y encima z5 (Sudamérica y el Pacífico sur)
+    for path in sorted(glob.glob(os.path.join(HERE, "raw", "terrarium_mundo", "*.png")), key=lambda p: os.path.basename(p)[0]):
         z, a, b = (int(v) for v in os.path.basename(path)[:-4].split("_"))
-        m = (np.floor(tx) == a) & (np.floor(ty) == b)
+        k = 2 ** (Z - z)
+        m = (np.floor(tx / k) == a) & (np.floor(ty / k) == b)
         if not m.any():
             continue
         img = imagecodecs.png_decode(open(path, "rb").read()).astype(float)
         e = img[..., 0] * 256 + img[..., 1] + img[..., 2] / 256 - 32768
-        px = np.clip(((tx[m] - a) * 256).astype(int), 0, 255)
-        py = np.clip(((ty[m] - b) * 256).astype(int), 0, 255)
+        px = np.clip(((tx[m] / k - a) * 256).astype(int), 0, 255)
+        py = np.clip(((ty[m] / k - b) * 256).astype(int), 0, 255)
         elev[m] = e[py, px]
     elev = np.nan_to_num(elev, nan=0.0)
 
@@ -125,9 +127,24 @@ def relieve():
     c = c + (gris - c) * .6
     c = c * 1.22   # mismo brillo medido que la tierra extranjera dentro de la grilla
     c = c * .75 + np.array([70, 82, 96]) * .25
+    # el mar con los mismos colores de la grilla (world.js terrainRGB): costa (< 200 m o junto a tierra) y océano que
+    # se oscurece con la profundidad hasta #0d2a47
+    cerca = land.copy()
+    for _ in range(1):   # ~un hexágono de 5 km
+        cerca = cerca | np.roll(cerca, 1, 0) | np.roll(cerca, -1, 0) | np.roll(cerca, 1, 1) | np.roll(cerca, -1, 1)
+    costa = np.array([0x2d, 0x6d, 0x97], float)
+    oceano, hondo = np.array([0x1b, 0x42, 0x66], float), np.array([0x0d, 0x2a, 0x47], float)
+    f = np.clip(-elev / 4000, 0, 1)[..., None]
+    mar = oceano + (hondo - oceano) * f
+    sh = np.clip((elev + 100) / 1500, -.08, .06)[..., None]
+    costa_c = np.where(sh < 0, costa * (1 + sh), costa + (255 - costa) * sh)
+    es_costa = (cerca | (elev > -200))[..., None]
+    mar = mar + np.array([-1, 1, 5], float)   # el agua de la grilla lleva textura encima: medido, queda así de azul
+    mar = np.where(es_costa, costa_c, mar)
+    c = np.where(land[..., None], c, mar)
     rgba = np.zeros(X.shape + (4,), np.uint8)
     rgba[..., :3] = np.clip(c, 0, 255).astype(np.uint8)
-    rgba[..., 3] = np.where(land, 255, 0)
+    rgba[..., 3] = 255
     out = os.path.join(DATA, "mundo_relieve.png")
     open(out, "wb").write(imagecodecs.png_encode(rgba, level=9))
     meta = json.load(open(os.path.join(DATA, "mundo.json"), encoding="utf-8"))
