@@ -88,11 +88,12 @@ def relieve():
     # recuadro antártico: sus píxeles muestran la Antártida real con la misma proyección polar del recuadro (islas.ANT),
     # así el sector chileno (hexágonos) queda como una cuña de un continente que sigue a los lados, no como una isla
     import islas
-    ant = next(b for b in json.load(open(os.path.join(DATA, "world.json"), encoding="utf-8"))["insets"] if b["id"] == "antartica")
-    dentro = (X >= ant["x0"]) & (X <= ant["x1"]) & (Y >= ant["y0"]) & (Y <= ant["y1"])
     A = islas.ANT
-    ky = (LAT[dentro] - A["polo"][1]) * islas.KM_GRADO / A["k"]
-    kx = (LON[dentro] - A["polo"][0]) * islas.KM_GRADO * np.cos(np.radians(LAT[dentro])) / A["k"]
+    # todo el disco polar (hasta 60° S) en la misma proyección del recuadro: el continente entero, no solo la caja
+    ky = (LAT - A["polo"][1]) * islas.KM_GRADO / A["k"]
+    kx = (LON - A["polo"][0]) * islas.KM_GRADO * np.cos(np.radians(LAT)) / A["k"]
+    dentro = (np.hypot(kx, ky) <= 30 * islas.KM_GRADO) & (LAT < -50)
+    ky, kx = ky[dentro], kx[dentro]
     LON[dentro] = (A["meridiano"] + np.degrees(np.arctan2(kx, ky)) + 180) % 360 - 180
     LAT[dentro] = np.maximum(-90 + np.hypot(kx, ky) / islas.KM_GRADO, -90)
 
@@ -158,11 +159,11 @@ def relieve():
     mar = oceano + (hondo - oceano) * f
     sh = np.clip((elev + 100) / 1500, -.08, .06)[..., None]
     costa_c = np.where(sh < 0, costa * (1 + sh), costa + (255 - costa) * sh)
-    es_costa = (cerca | (elev > -200))[..., None]
+    es_costa = (cerca | ((elev > -200) & ~dentro))[..., None]   # en el disco antártico, solo la orilla del hielo
     mar = mar + np.array([-1, 1, 5], float)   # el agua de la grilla lleva textura encima: medido, queda así de azul
     mar = np.where(es_costa, costa_c, mar)
     # al sur de los 60° S, océano profundo parejo: la Antártida va en su recuadro, no en su lugar real
-    sur = (np.clip((-58.5 - LAT) / 1.5, 0, 1) * ~dentro)[..., None]
+    sur = (np.clip((-58.5 - LAT) / 1.5, 0, 1) * (~dentro | ~cerca))[..., None]
     mar = mar + (oceano + (hondo - oceano) * .85 + np.array([-1, 1, 5]) - mar) * sur
     c = np.where(land[..., None], c, mar)
     rgba = np.zeros(X.shape + (4,), np.uint8)
