@@ -22,11 +22,34 @@ import { initHelp } from "./app/help.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 
-async function loadJSON(name, optional = false) {
+// Cargador: barra con los MB recibidos de los archivos del arranque (data/pesos.json trae su tamaño sin comprimir).
+const carga = { total: 0, hecho: 0 };
+const pesosP = fetch("data/pesos.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+function pintarCarga() {
+  const bar = document.querySelector("#loading .barra i"), txt = document.querySelector("#loading .cuanto");
+  if (!bar) return;
+  const p = carga.total ? Math.min(1, carga.hecho / carga.total) : 0;
+  bar.style.width = `${(p * 100).toFixed(1)}%`;
+  txt.textContent = `${(carga.hecho / 1e6).toFixed(1).replace(".", ",")} de ${(carga.total / 1e6).toFixed(0)} MB`;
+}
+
+async function loadJSON(name, optional = false, arranque = false) {
   try {
     const r = await fetch(`data/${name}.json`);
     if (!r.ok) throw new Error(`data/${name}.json: HTTP ${r.status}`);
-    return await r.json();
+    if (!arranque || !r.body) return await r.json();
+    const peso = (await pesosP)[name] || 0;
+    carga.total += peso;
+    const partes = [];
+    let n = 0;
+    for (const rd = r.body.getReader(); ;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      partes.push(value); n += value.length;
+      if (n <= peso) { carga.hecho += value.length; pintarCarga(); }
+    }
+    carga.hecho += Math.max(0, peso - n); pintarCarga();
+    return JSON.parse(await new Blob(partes).text());
   } catch (err) {
     if (optional) return null;
     throw err;
@@ -51,8 +74,8 @@ const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
 async function main() {
   const [world, cities, nation, lenses, sources, resources, statesData] = await Promise.all([
-    loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
-    loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
+    loadJSON("world", false, true), loadJSON("cities", false, true), loadJSON("nation", false, true),
+    loadJSON("lenses", true, true), loadJSON("sources", true), loadJSON("resources", true, true), loadJSON("states", true),
   ]);
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });

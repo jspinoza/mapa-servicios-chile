@@ -62,10 +62,17 @@ RHO0 = RE * math.sqrt(CC - 2 * NN * math.sin(_p0)) / NN
 
 
 def albers(lon, lat):
-    """numpy o float → (x este, y norte) en km."""
-    rho = RE * np.sqrt(CC - 2 * NN * np.sin(np.radians(lat))) / NN
-    th = NN * (np.radians(lon) - math.radians(LON0))
-    return rho * np.sin(th), RHO0 - rho * np.cos(th)
+    """numpy o float → (x este, y norte) en km. Los pares «codificados» de la Antártica (islas.PLANO) ya son del plano."""
+    pl = islas.es_plano(lon)
+    la = np.where(pl, -45.0, lat)
+    rho = RE * np.sqrt(CC - 2 * NN * np.sin(np.radians(la))) / NN
+    th = NN * (np.radians(np.where(pl, LON0, lon)) - math.radians(LON0))
+    px, py = islas.plano(lon, lat)
+    x, y = np.where(pl, px, rho * np.sin(th)), np.where(pl, py, RHO0 - rho * np.cos(th))
+    return (float(x), float(y)) if np.ndim(x) == 0 else (x, y)
+
+
+ANT_Y = -2500.0   # km: al sur de esto (bajo el cabo de Hornos) el plano es la Antártica a tamaño real
 
 
 class Proj:
@@ -79,6 +86,9 @@ class Proj:
     def inverse(self, x, y):
         X = x + self.min_x - self.margin
         Y = self.max_y + self.margin - y
+        if Y < ANT_Y:   # la Antártica a tamaño real: coordenadas reales por la inversa polar
+            lo, la = islas.polar_inv(X, Y)
+            return float(lo), float(la)
         dy = RHO0 - Y
         rho = math.hypot(X, dy)
         th = math.atan2(X, dy)

@@ -69,7 +69,7 @@ def relieve():
 
     pr = json.load(open(os.path.join(DATA, "world.json"), encoding="utf-8"))["projection"]
     KM = 6.0
-    x0, y0, x1, y1 = -6000.0, -6000.0, 9000.0, 10000.0   # mucho más que la pantalla más alejada
+    x0, y0, x1, y1 = -6000.0, -6000.0, 9000.0, 14000.0   # mucho más que la pantalla más alejada
     W, H = int((x1 - x0) / KM), int((y1 - y0) / KM)
     xs = x0 + (np.arange(W) + .5) * KM
     ys = y0 + (np.arange(H) + .5) * KM
@@ -81,7 +81,9 @@ def relieve():
     rho = np.hypot(AX, dy)
     th = np.arctan2(AX, dy)
     th = th - np.copysign(np.pi, np.where(th != 0, th, 1.0))
-    s = np.clip((CC - (rho * NN / RE) ** 2) / (2 * NN), -1, 1)
+    s = (CC - (rho * NN / RE) ** 2) / (2 * NN)
+    fuera_cono = np.abs(s) > 1   # más allá del polo de la cónica: no hay lugar real
+    s = np.clip(s, -1, 1)
     LON = np.degrees(np.radians(LON0) + th / NN)
     LAT = np.degrees(np.arcsin(s))
 
@@ -89,13 +91,10 @@ def relieve():
     # así el sector chileno (hexágonos) queda como una cuña de un continente que sigue a los lados, no como una isla
     import islas
     A = islas.ANT
-    # todo el disco polar (hasta 60° S) en la misma proyección del recuadro: el continente entero, no solo la caja
-    ky = (LAT - A["polo"][1]) * islas.KM_GRADO / A["k"]
-    kx = (LON - A["polo"][0]) * islas.KM_GRADO * np.cos(np.radians(LAT)) / A["k"]
-    dentro = (np.hypot(kx, ky) <= 30 * islas.KM_GRADO) & (LAT < -50)
-    ky, kx = ky[dentro], kx[dentro]
-    LON[dentro] = (A["meridiano"] + np.degrees(np.arctan2(kx, ky)) + 180) % 360 - 180
-    LAT[dentro] = np.maximum(-90 + np.hypot(kx, ky) / islas.KM_GRADO, -90)
+    # todo el disco polar (hasta 60° S) a tamaño real en el plano del mapa, alrededor del sector chileno: el continente entero
+    px, py = A["polo_xy"]
+    dentro = (np.hypot(AX - px, AY - py) <= 30 * islas.KM_GRADO * A["k"]) & (AY < -2300)
+    LON[dentro], LAT[dentro] = islas.polar_inv(AX[dentro], AY[dentro])
 
     # elevación desde las teselas z5
     Z = 5
@@ -115,6 +114,7 @@ def relieve():
         px = np.clip(((tx[m] / k - a) * 256).astype(int), 0, 255)
         py = np.clip(((ty[m] / k - b) * 256).astype(int), 0, 255)
         elev[m] = e[py, px]
+    sin_dato = np.isnan(elev) | (np.abs(LON) > 180)   # sin teselas (otro hemisferio) o fuera del abanico del cono
     elev = np.nan_to_num(elev, nan=0.0)
 
     # tierra: países de la silueta (sin Chile ni la Antártida)
@@ -166,6 +166,9 @@ def relieve():
     sur = (np.clip((-58.5 - LAT) / 1.5, 0, 1) * (~dentro | ~cerca))[..., None]
     mar = mar + (oceano + (hondo - oceano) * .85 + np.array([-1, 1, 5]) - mar) * sur
     c = np.where(land[..., None], c, mar)
+    hondo_sur = oceano + (hondo - oceano) * .85 + np.array([-1, 1, 5])
+    fuera_ventana = (LAT > 39.5) | (LON > -0.5)   # ahí la silueta de tierra se corta: sin costa celeste
+    c = np.where(((fuera_cono | sin_dato | fuera_ventana) & ~dentro & ~land)[..., None], hondo_sur, c)
     rgba = np.zeros(X.shape + (4,), np.uint8)
     rgba[..., :3] = np.clip(c, 0, 255).astype(np.uint8)
     rgba[..., 3] = 255

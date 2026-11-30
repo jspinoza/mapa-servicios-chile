@@ -19,23 +19,46 @@ INSETS = [
 
 
 # Territorio Chileno Antártico (53° a 90° O, al sur de los 60° S): proyección azimutal equidistante centrada en el polo,
-# con el meridiano 71,5° O hacia arriba (la península apunta al cabo de Hornos), reducida (k) y puesta bajo el cabo de Hornos.
+# con el meridiano 71,5° O hacia arriba (la península apunta al cabo de Hornos), a TAMAÑO REAL (k=1) bajo el cabo de Hornos.
+# La cónica de Chile no llega tan al sur (el polo queda a 2.190 km del cabo), así que la Antártica se dibuja directamente
+# en km del plano del mapa: fwd() devuelve un par «codificado» (PLANO + x/100, y/100) que albers() reconoce y deja pasar.
 ANT = dict(id="antartica", nombre="Territorio Chileno Antártico", lon0=-90.0, lon1=-53.0, lat_max=-60.0, meridiano=-71.5,
-           polo=(-69.0, -64.2), k=0.25, dist="desde 1.000 km al sur")
+           polo_xy=(275.0, -5905.0), k=1.0, dist="a tamaño real, bajo el paso Drake")
 KM_GRADO = 111.2
+PLANO = 1000.0   # longitudes «codificadas» (> 500): x, y del plano de Albers en cientos de km
+
+
+def es_plano(lon):
+    return np.asarray(lon) > 500
+
+
+def plano(lon, lat):
+    """Par codificado → (x, y) km del plano de Albers."""
+    return (np.asarray(lon, dtype=float) - PLANO) * 100, np.asarray(lat, dtype=float) * 100
 
 
 def es_antartica(lon, lat):
     return (np.asarray(lat) <= ANT["lat_max"]) & (np.asarray(lon) >= ANT["lon0"]) & (np.asarray(lon) <= ANT["lon1"])
 
 
-def _polar(lon, lat):
-    r = (90 + np.asarray(lat, dtype=float)) * KM_GRADO          # km desde el polo sur
+def polar_xy(lon, lat):
+    """Real → km del plano de Albers (azimutal equidistante del polo, meridiano 71,5° O hacia arriba)."""
+    r = (90 + np.asarray(lat, dtype=float)) * KM_GRADO * ANT["k"]
     d = np.radians(np.asarray(lon, dtype=float) - ANT["meridiano"])
-    x, y = r * np.sin(d) * ANT["k"], r * np.cos(d) * ANT["k"]  # km en el mapa (este a la derecha, hacia Chile arriba)
-    dla = ANT["polo"][1] + y / KM_GRADO
-    dlo = ANT["polo"][0] + x / (KM_GRADO * np.cos(np.radians(dla)))
-    return dlo, dla
+    return ANT["polo_xy"][0] + r * np.sin(d), ANT["polo_xy"][1] + r * np.cos(d)
+
+
+def polar_inv(x, y):
+    """km del plano de Albers → lon, lat reales (inversa de polar_xy)."""
+    kx = (np.asarray(x, dtype=float) - ANT["polo_xy"][0]) / ANT["k"]
+    ky = (np.asarray(y, dtype=float) - ANT["polo_xy"][1]) / ANT["k"]
+    lon = (ANT["meridiano"] + np.degrees(np.arctan2(kx, ky)) + 180) % 360 - 180
+    return lon, -90 + np.hypot(kx, ky) / KM_GRADO
+
+
+def _polar(lon, lat):
+    x, y = polar_xy(lon, lat)
+    return PLANO + x / 100, y / 100
 
 
 def _dentro(lon, lat, caja):
@@ -74,7 +97,7 @@ def cajas_mapa():
     lo = np.r_[np.linspace(ANT["lon0"], ANT["lon1"], 60), ANT["meridiano"]]
     la = np.r_[np.full(60, ANT["lat_max"]), -90.0]
     x, y = _polar(lo, la)
-    m = 0.15
+    m = 0.4   # 40 km (codificado)
     out.append((ANT["id"], ANT["nombre"], (float(x.min()) - m, float(y.min()) - m, float(x.max()) + m, float(y.max()) + m),
                 ANT["k"], ANT["dist"]))
     return out
@@ -100,7 +123,7 @@ def proj_muestras(proj, lon, lat):
     isla = es_antartica(lon, lat).copy() if lon.shape else np.zeros(lon.shape, dtype=bool)
     for _, _, caja, *_ in INSETS:
         isla |= _dentro(lon, lat, caja)
-    tapado = en_recuadro(lon, lat) & ~isla
+    tapado = (en_recuadro(lon, lat) | (lat < -57.5)) & ~isla
     flon, flat = fwd(lon, lat)
     X, Y = proj(flon, flat)
     X = np.where(tapado, -1e9, X)
@@ -109,5 +132,4 @@ def proj_muestras(proj, lon, lat):
 
 def en_antartica_mapa(lon, lat):
     """¿Este punto del mapa (lon, lat ya trasladados) cae en el recuadro de la Antártica?"""
-    lo0, la0, lo1, la1 = cajas_mapa()[-1][2]
-    return lo0 <= lon <= lo1 and la0 <= lat <= la1
+    return lat < -59.5   # Proj.inverse devuelve coordenadas reales en la Antártica

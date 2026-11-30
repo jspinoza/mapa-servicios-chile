@@ -45,12 +45,24 @@ function montar(app, data) {
     z.moveTo(-big, -big); z.lineTo(W + big, -big); z.lineTo(W + big, H + big); z.lineTo(-big, H + big); z.closePath();
     z.moveTo(0, 0); z.lineTo(0, H); z.lineTo(W, H); z.lineTo(W, 0); z.closePath();
     const K = g.corners.map(([x, y]) => [x * 1.03, y * 1.03]);
-    const orden = [0, 1, 2, 3, 4, 5]; // ángulo creciente con y hacia abajo: mismo sentido que el rectángulo grande
-    for (let i = 0; i < g.size; i++) {
-      if (own[i] >= 0 || (w.water || w.raw.water)?.[i] === 3) continue; // todo lo que no es Chile, salvo los lagos
-      const x = g.cx(i), y = g.cy(i);
-      orden.forEach((k, n) => (n ? z.lineTo : z.moveTo).call(z, x + K[k][0], y + K[k][1]));
-      z.closePath();
+    // Por tramos: los hexágonos seguidos de una fila que no son Chile van en un solo polígono (de a uno serían cientos de
+    // miles de subtrazos y el recorte congela la página). Esquinas: 0 arriba-der, 1 abajo-der, 2 abajo, 3 abajo-izq,
+    // 4 arriba-izq, 5 arriba; el contorno va en el mismo sentido que el rectángulo grande.
+    const fuera = (i) => !(own[i] >= 0 || (w.water || w.raw.water)?.[i] === 3); // todo lo que no es Chile, salvo los lagos
+    const P = (i, k) => [g.cx(i) + K[k][0], g.cy(i) + K[k][1]];
+    for (let r = 0; r < g.rows; r++) {
+      for (let c = 0; c < g.cols; c++) {
+        const a = r * g.cols + c;
+        if (!fuera(a)) continue;
+        let b = a;
+        while (c + 1 < g.cols && fuera(b + 1)) { b++; c++; }
+        const pts = [];
+        for (let i = a; i <= b; i++) pts.push(P(i, 4), P(i, 5));
+        pts.push(P(b, 0), P(b, 1));
+        for (let i = b; i >= a; i--) pts.push(P(i, 2), P(i, 3));
+        pts.forEach(([x, y], n) => (n ? z.lineTo(x, y) : z.moveTo(x, y)));
+        z.closePath();
+      }
     }
     return (zona = z);
   };

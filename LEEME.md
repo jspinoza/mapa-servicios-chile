@@ -15,8 +15,10 @@ Enlaces útiles: `#city=13123` (Providencia), `#state=13` (RM), `#rubro=segurida
   comunales: hexágonos de 0,5 km en las regiones chicas, 0,75 km en las medianas y 1,2 km en Antofagasta, Atacama, Aysén y
   Magallanes. `web/data/detalle/index.json` dice qué región hay en cada parte del mapa.
 - 16 regiones y 345 comunas. Rapa Nui, Salas y Gómez, Juan Fernández y las Desventuradas van en recuadros punteados frente
-  a su latitud, agrandadas (`chile/islas.py`). El Territorio Chileno Antártico (53° a 90° O) va en un recuadro bajo el cabo
-  de Hornos, en proyección polar y reducido a un décimo (×0,1), con la Antártida de Natural Earth y relieve Terrarium.
+  a su latitud, agrandadas (`chile/islas.py`). El Territorio Chileno Antártico (53° a 90° O) va a TAMAÑO REAL bajo el cabo
+  de Hornos, en proyección polar dibujada directo en km del plano (la cónica no llega tan al sur), con la Antártida de
+  Natural Earth, sus barreras de hielo y relieve Terrarium; el resto del continente lo pinta el fondo del mundo.
+  La pantalla de carga muestra los MB recibidos (`data/pesos.json`, de `chile/pesos.py`, que se corre al final).
 - Fuera del mapa sigue el resto del mundo (Sudamérica y el Pacífico, Natural Earth y relieve Terrarium) con el mismo tono
   apagado de los países vecinos, sus fronteras y nombres (`web/js/ext/mundo`).
 - Menú **Rubro ▾** en el dock: enfoca lentes, íconos y ficha en un rubro. Menús **Región ▾ / Comuna ▾** arriba.

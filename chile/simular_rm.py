@@ -153,6 +153,9 @@ def proj(lon, lat, pr):
     try:  # islas oceánicas en sus recuadros (chile/islas.py)
         import islas
         lon, lat = islas.fwd(lon, lat)
+        if islas.es_plano(lon):
+            x, y = islas.plano(lon, lat)
+            return float(x) - pr["min_x"] + pr["margin"], pr["max_y"] - float(y) + pr["margin"]
     except ImportError:
         pass
     rho = RE * math.sqrt(CC - 2 * NN * math.sin(math.radians(lat))) / NN
