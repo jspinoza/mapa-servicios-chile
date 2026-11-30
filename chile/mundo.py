@@ -123,7 +123,7 @@ def relieve():
     # el mismo «apagado» de world.js para la tierra extranjera
     gris = c.mean(axis=2, keepdims=True)
     c = c + (gris - c) * .6
-    c = c * .7
+    c = c * 1.22   # mismo brillo medido que la tierra extranjera dentro de la grilla
     c = c * .75 + np.array([70, 82, 96]) * .25
     rgba = np.zeros(X.shape + (4,), np.uint8)
     rgba[..., :3] = np.clip(c, 0, 255).astype(np.uint8)
