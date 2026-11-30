@@ -1,0 +1,10 @@
+# fuentes descargadas (2,1 GB) y entorno de Python: se regeneran con los scripts de chile/
+chile/raw/
+.venv/
+__pycache__/
+*.pyc
+chile/*.bak
+chile/*.antes_*
+chile/build.log
+_v1_chileciv/
+.DS_Store
