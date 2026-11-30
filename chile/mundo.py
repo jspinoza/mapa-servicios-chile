@@ -141,6 +141,9 @@ def relieve():
     es_costa = (cerca | (elev > -200))[..., None]
     mar = mar + np.array([-1, 1, 5], float)   # el agua de la grilla lleva textura encima: medido, queda así de azul
     mar = np.where(es_costa, costa_c, mar)
+    # al sur de los 60° S, océano profundo parejo: la Antártida va en su recuadro, no en su lugar real
+    sur = np.clip((-58.5 - LAT) / 1.5, 0, 1)[..., None]
+    mar = mar + (oceano + (hondo - oceano) * .85 + np.array([-1, 1, 5]) - mar) * sur
     c = np.where(land[..., None], c, mar)
     rgba = np.zeros(X.shape + (4,), np.uint8)
     rgba[..., :3] = np.clip(c, 0, 255).astype(np.uint8)

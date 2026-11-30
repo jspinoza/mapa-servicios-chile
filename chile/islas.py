@@ -21,7 +21,7 @@ INSETS = [
 # Territorio Chileno Antártico (53° a 90° O, al sur de los 60° S): proyección azimutal equidistante centrada en el polo,
 # con el meridiano 71,5° O hacia arriba (la península apunta al cabo de Hornos), reducida (k) y puesta bajo el cabo de Hornos.
 ANT = dict(id="antartica", nombre="Territorio Chileno Antártico", lon0=-90.0, lon1=-53.0, lat_max=-60.0, meridiano=-71.5,
-           polo=(-69.0, -60.3), k=0.1, dist="desde 1.000 km al sur")
+           polo=(-69.0, -64.2), k=0.25, dist="desde 1.000 km al sur")
 KM_GRADO = 111.2
 
 

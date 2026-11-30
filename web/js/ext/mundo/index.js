@@ -3,9 +3,13 @@
 // mismo tono «apagado» que la grilla le da a Argentina, Bolivia y Perú (world.js), con las fronteras y los nombres.
 const EDGE = "rgba(200,210,225,.32)", COAST = "rgba(160,190,220,.22)";
 
-export async function install(app) {
-  const data = await app.loadData("mundo").catch(() => null);
-  if (!data?.countries?.length) return;
+// No espera sus datos: el cargador instala las extensiones en orden y las demás (capas, islas, vista de comuna) no
+// deben quedar atrás de esta descarga.
+export function install(app) {
+  app.loadData("mundo").then((data) => { if (data?.countries?.length) montar(app, data); }).catch(() => {});
+}
+
+function montar(app, data) {
   const paises = data.countries.map((c) => {
     const path = new Path2D();
     let area = 0, cx = 0, cy = 0;
@@ -30,8 +34,8 @@ export async function install(app) {
     im.onload = () => { img = im; app.invalidate?.(); };
     im.src = `data/${rel.src}`;
   }
-  // Zona donde va el mundo: todo lo que está fuera del rectángulo del mapa MÁS los hexágonos extranjeros de la grilla
-  // (Argentina, Bolivia, Perú), para que el resto del mundo se vea igual a ambos lados del borde. Enrollado: el
+  // Zona donde va el mundo: todo lo que está fuera del rectángulo del mapa MÁS los hexágonos de la grilla que no son
+  // Chile (Argentina, Bolivia, Perú y el mar; los lagos no), para que el resto del mundo se vea igual a ambos lados del borde. Enrollado: el
   // rectángulo grande en un sentido, el del mapa en el otro (hueco) y los hexágonos en el primero (rellenan).
   let zona = null;
   const zonaDe = (w) => {
@@ -43,7 +47,7 @@ export async function install(app) {
     const K = g.corners.map(([x, y]) => [x * 1.03, y * 1.03]);
     const orden = [0, 1, 2, 3, 4, 5]; // ángulo creciente con y hacia abajo: mismo sentido que el rectángulo grande
     for (let i = 0; i < g.size; i++) {
-      if (own[i] !== -2) continue; // FOREIGN
+      if (own[i] >= 0 || (w.water || w.raw.water)?.[i] === 3) continue; // todo lo que no es Chile, salvo los lagos
       const x = g.cx(i), y = g.cy(i);
       orden.forEach((k, n) => (n ? z.lineTo : z.moveTo).call(z, x + K[k][0], y + K[k][1]));
       z.closePath();

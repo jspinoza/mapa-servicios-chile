@@ -218,7 +218,11 @@ if REGION is None:
     for f in json.load(open(os.path.join(RAW, "ne", "ne_50m_admin_0_countries.geojson"), encoding="utf-8"))["features"]:
         if f["properties"].get("ADM0_A3") != "ATA":
             continue
-        sector = _shape(f["geometry"]).intersection(_box(islas.ANT["lon0"], -90, islas.ANT["lon1"], islas.ANT["lat_max"]))
+        # con las barreras de hielo (Ronne, Larsen…: Natural Earth las trae aparte), que son parte del territorio
+        from shapely.ops import unary_union as _union
+        _hielo = [_shape(h["geometry"]) for h in json.load(open(os.path.join(RAW, "ne", "ne_10m_antarctic_ice_shelves.geojson"), encoding="utf-8"))["features"]]
+        _ata = _union([_shape(f["geometry"]).buffer(0)] + [h.buffer(0) for h in _hielo])
+        sector = _ata.intersection(_box(islas.ANT["lon0"], -90, islas.ANT["lon1"], islas.ANT["lat_max"]))
         geoms = getattr(sector, "geoms", [sector])
         rings = [[list(islas.fwd(lo, la)) for lo, la in g.exterior.coords] for g in geoms if g.geom_type == "Polygon" and g.area > 0.01]
         ce = censo.get(12202, {})
