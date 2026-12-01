@@ -152,4 +152,3 @@ Lo que es un cálculo propio va marcado en el mapa con el sello **ESTIMADO**; to
 
 ## Pendiente
 - Tarea mensual de actualización de las fuentes.
-- La versión anterior, hecha desde cero, está en `_v1_chileciv/`.
