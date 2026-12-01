@@ -1574,7 +1574,11 @@ async function main() {
     const sc = app.cityView?.city;
     if (sc) ensureDetail(Math.floor(+sc.id / 1000)).then((ok) => { if (ok && app.cityView?.city === sc) focusCity(sc); });
   }).catch((err) => console.warn("detalle no disponible", err));
-  document.getElementById("loading").remove();
+  // La pantalla de carga sigue hasta que el mapa está completo (extensiones y fondo del mundo dibujados), para que no
+  // se vea cortado ni parezca colgado mientras el navegador prepara todo. Tope: 40 s.
+  const loadingEl = document.getElementById("loading");
+  const etapa = (t) => { const b = loadingEl?.querySelector("b"); if (b) b.textContent = t; };
+  etapa("Dibujando el mapa…");
   // Small optional map-layer files load once the first frame is on screen (extensions can await app.loadData).
   // (A timer backs up the frame callback, which never fires while the page is in a background tab.)
   let eagerKicked = false;
@@ -1584,7 +1588,15 @@ async function main() {
   requestAnimationFrame(() => setTimeout(kickEager, 0));
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
-  installExtensions(app);
+  const extP = installExtensions(app);
+  let quitado = false;
+  const quitar = () => {
+    if (quitado) return; quitado = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => { loadingEl.classList.add("fuera"); setTimeout(() => loadingEl.remove(), 400); }));
+  };
+  extP.then(() => app.mundoListo?.catch(() => {}))
+    .then(() => { etapa("Últimos detalles…"); requestDraw(); setTimeout(quitar, 50); }, quitar);
+  setTimeout(quitar, 40000);
 }
 
 main().catch((err) => {

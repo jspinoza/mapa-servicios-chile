@@ -5,11 +5,14 @@ const EDGE = "rgba(200,210,225,.32)", COAST = "rgba(160,190,220,.22)";
 
 // No espera sus datos: el cargador instala las extensiones en orden y las demás (capas, islas, vista de comuna) no
 // deben quedar atrás de esta descarga.
+// app.mundoListo: se cumple cuando la imagen del relieve ya cargó (la pantalla de carga espera esto).
 export function install(app) {
-  app.loadData("mundo").then((data) => { if (data?.countries?.length) montar(app, data); }).catch(() => {});
+  let listo;
+  app.mundoListo = new Promise((ok) => (listo = ok));
+  app.loadData("mundo").then((data) => { if (data?.countries?.length) montar(app, data, listo); else listo(); }).catch(() => listo());
 }
 
-function montar(app, data) {
+function montar(app, data, listo) {
   const paises = data.countries.map((c) => {
     const path = new Path2D();
     let area = 0, cx = 0, cy = 0;
@@ -29,9 +32,11 @@ function montar(app, data) {
   // relieve (imagen en km del mapa); mientras carga, la silueta va en color plano
   const rel = data.relieve;
   let img = null;
+  if (!rel) listo();
   if (rel) {
     const im = new Image();
-    im.onload = () => { img = im; app.w.tapaMundo = true; app.invalidate?.(); };
+    im.onload = () => { img = im; app.w.tapaMundo = true; app.invalidate?.(); listo(); };
+    im.onerror = () => listo();
     im.src = `data/${rel.src}`;
   }
   // Zona donde va el mundo: todo lo que está fuera del rectángulo del mapa MÁS los hexágonos de la grilla que no son
