@@ -40,7 +40,7 @@ export function initHelp() {
       </section>`).join("")}</div>
     <p class="help-foot">Cada número viene de datos públicos: abre el <b>Almanaque</b> para ver las fuentes.
       El enlace de la barra de direcciones siempre reabre esta misma vista.
-      Basado en <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> de Andrej Karpathy (código original MIT).</p>`;
+      Creado por <b>Jorge Espinoza</b> con <b>Kira Code</b>. Adaptado de <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> de Andrej Karpathy (código original MIT).</p>`;
 
   const close = () => {
     if (modal.hidden) return;

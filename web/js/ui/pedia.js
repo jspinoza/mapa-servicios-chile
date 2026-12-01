@@ -26,7 +26,8 @@ export function initPedia(data) {
     "Sobre este mapa": () => `
       ${h2("pedia", "📖", "Sobre este mapa")}
       <p>Este es Chile real, dibujado como un juego de estrategia. Nada es inventado: cada casilla, ciudad y número
-      viene de datos públicos, listados en <i>Fuentes</i>. Inspirado en <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>
+      viene de datos públicos, listados en <i>Fuentes</i>. Creado por <b>Jorge Espinoza</b> con <b>Kira Code</b>,
+      adaptado de <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a>
       de Andrej Karpathy (código original MIT).</p>
       <h4>Cómo se construye</h4>
       <p>Chile continental se proyecta (Albers equivalente) y se divide en ${data.world.grid.cols}×${data.world.grid.rows}
