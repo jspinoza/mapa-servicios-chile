@@ -31,7 +31,7 @@ function montar(app, data) {
   let img = null;
   if (rel) {
     const im = new Image();
-    im.onload = () => { img = im; app.invalidate?.(); };
+    im.onload = () => { img = im; app.w.tapaMundo = true; app.invalidate?.(); };
     im.src = `data/${rel.src}`;
   }
   // Zona donde va el mundo: todo lo que está fuera del rectángulo del mapa MÁS los hexágonos de la grilla que no son

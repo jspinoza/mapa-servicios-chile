@@ -52,6 +52,8 @@ chile/grillas.sh                                              # grillas finas de
 .venv/bin/python chile/recursos.py       # centrales, faenas, embalses, tránsito → resources.json + recursos.json
 .venv/bin/python chile/colegios.py       # colegios → resources.json
 python3 chile/flujos.py                  # trade.json (personas, marítima, aérea)
+.venv/bin/python chile/partir.py        # lentes por partes: data/lentes/index.json + un archivo por lente (solo Chile)
+.venv/bin/python chile/pesos.py         # tamaños para la barra de carga
 .venv/bin/python chile/mundo.py          # resto del mundo: mundo.json + mundo_relieve.png (Terrarium z5 en raw/terrarium_mundo)
 ```
 `chile/economia.py` (PIB regional y comunal estimado) lo usa `build.py`.

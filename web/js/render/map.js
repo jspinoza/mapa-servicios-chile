@@ -93,6 +93,16 @@ function layerOpts(ctx, vp, w, opts, extra) {
  * and restored around it. o = {Rpx, s, dpr, lod, lens, selectedCity, showResources, snapshot, app, cells, range,
  * world(), screen(), toScreen(x, y) → css px}. An error is logged once per layer and the layer is skipped.
  */
+// Chile: cuando el fondo del mundo (ext/mundo) ya tapa el mar y el extranjero de la grilla (w.tapaMundo), esos
+// hexágonos no se dibujan: con la Antártica a tamaño real son más de 200 mil. Quedan Chile y los lagos.
+function soloVisibles(cells, w) {
+  if (!w.tapaMundo) return;
+  const own = w.raw.owner, agua = w.water || w.raw.water;
+  let k = 0;
+  for (const i of cells) if (own[i] >= 0 || agua?.[i] === 3) cells[k++] = i;
+  cells.length = k;
+}
+
 export function drawStatic(ctx, vp, w, opts) {
   const { grid } = w;
   const { s, dpr } = vp;
@@ -119,6 +129,7 @@ export function drawStatic(ctx, vp, w, opts) {
   // Visible cells, row by row.
   const cells = [];
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cells.push(r * grid.cols + c);
+  soloVisibles(cells, w);
 
   // Registered static layers, by z (stable), drawn by upTo(z) before each built-in step.
   const layers = (opts.layers || []).filter((l) => layerActive(l, Rpx)).sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
@@ -274,6 +285,7 @@ export function warmSprites(ctx, vp, w, opts = {}) {
     const { r0, r1, c0, c1 } = grid.range(vp.x0, vp.y0, vp.x1, vp.y1);
     const cells = [];
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cells.push(r * grid.cols + c);
+    soloVisibles(cells, w);
     drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod });
   }
   drawCityTiles(ctx, w, Rpx, s, lod, opts.selectedCity || null, vp);

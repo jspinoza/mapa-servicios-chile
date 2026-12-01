@@ -2,7 +2,8 @@
 // Rapa Nui, Juan Fernández, las Desventuradas y el Territorio Chileno Antártico se dibujan en el mar frente a su latitud, agrandadas: el marco punteado y
 // el rótulo dicen que no están ahí ni a esa escala.
 export function install(app) {
-  const insets = app.data?.world?.insets || [];
+  // la Antártica va a tamaño real, en su lugar: sin marco
+  const insets = (app.data?.world?.insets || []).filter((b) => b.id !== "antartica");
   if (!insets.length) return;
   app.registerOverlay({
     id: "islas-recuadros", z: 30,

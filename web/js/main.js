@@ -58,7 +58,7 @@ async function loadJSON(name, optional = false, arranque = false) {
 
 // Optional data files (docs/DATA_CONTRACTS.md). Small map-layer files are fetched right after the first frame; the
 // others only when something asks for them (app.loadData(name)). A missing file (404) loads as null.
-const EAGER_DATA = ["infrastructure", "military", "wonders", "trade"];
+const EAGER_DATA = ["infrastructure", "trade"]; // Chile no trae military ni wonders (daban 404)
 const DATA_NAME = /^[a-z0-9_-]+$/;
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
@@ -75,7 +75,7 @@ const isMobile = () => matchMedia("(max-width: 700px)").matches;
 async function main() {
   const [world, cities, nation, lenses, sources, resources, statesData] = await Promise.all([
     loadJSON("world", false, true), loadJSON("cities", false, true), loadJSON("nation", false, true),
-    loadJSON("lenses", true, true), loadJSON("sources", true), loadJSON("resources", true, true), loadJSON("states", true),
+    loadJSON("lentes/index", true).then((l) => l || loadJSON("lenses", true, true)), loadJSON("sources", true), loadJSON("resources", true, true), loadJSON("states", true),
   ]);
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
@@ -758,7 +758,33 @@ async function main() {
     requestAnimationFrame(() => { minimapQueued = false; minimap.rebuild(); });
   };
 
+  // Lentes por partes (chile/partir.py): cada una trae sus valores solo para los hexágonos de Chile y se baja al
+  // elegirla; aquí se expande a la grilla completa (null en el mar y el extranjero).
+  let lenteEsperada = null;
+  const chileCeldas = [];
+  for (let i = 0; i < w.raw.owner.length; i++) if (w.raw.owner[i] >= 0) chileCeldas.push(i);
+  const lentesP = new Map();
+  function cargarLente(lens) {
+    if (lens.values) return Promise.resolve(lens);
+    if (!lentesP.has(lens.id)) {
+      lentesP.set(lens.id, fetch(`data/lentes/${lens.id}.json`).then((r) => r.json()).then((v) => {
+        const full = new Array(w.raw.owner.length).fill(null);
+        for (let k = 0; k < chileCeldas.length; k++) full[chileCeldas[k]] = v[k];
+        lens.values = full;
+        return lens;
+      }));
+    }
+    return lentesP.get(lens.id);
+  }
+  app.cargarLente = cargarLente;
+
   function setLens(lens) {
+    if (lens && !lens.values) {
+      lenteEsperada = lens;
+      cargarLente(lens).then(() => { if (lenteEsperada === lens) setLens(lens); }, (e) => console.warn("lente", lens.id, e));
+      return;
+    }
+    lenteEsperada = null;
     const changed = lens !== state.lens;
     state.lens = lens;
     state.band = null;
@@ -1552,7 +1578,9 @@ async function main() {
   // Small optional map-layer files load once the first frame is on screen (extensions can await app.loadData).
   // (A timer backs up the frame callback, which never fires while the page is in a background tab.)
   let eagerKicked = false;
-  const kickEager = () => { if (!eagerKicked) { eagerKicked = true; EAGER_DATA.forEach((n) => loadData(n)); } };
+  const kickEager = () => { if (!eagerKicked) { eagerKicked = true; EAGER_DATA.forEach((n) => loadData(n));
+    // la densidad la usa la vista de comuna: se baja apenas se ve el mapa
+    const den = lensFile.lenses.find((l) => l.id === "density"); if (den) cargarLente(den).catch(() => {}); } };
   requestAnimationFrame(() => setTimeout(kickEager, 0));
   setTimeout(kickEager, 400);
   // Extensions load after the first frame is on its way; a missing extension folder is fine.
