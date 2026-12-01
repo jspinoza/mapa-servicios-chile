@@ -5,6 +5,29 @@
 **Abrir el mapa: https://jspinoza.github.io/mapa-servicios-chile/**
 
 Todo el mapa está montado con datos reales y abiertos del Estado de Chile y fuentes geográficas públicas (ver *Fuentes* más abajo).
+![Santiago en el mapa: comunas en hexágonos con sus servicios y la ficha de Providencia](docs/images/chile-providencia.jpg)
+
+## De qué se trata
+Un visualizador (no un juego) que dibuja el **Chile real** como un mapa de estrategia por turnos. El terreno sale de
+elevación y cobertura de suelo; cada comuna es una ciudad con su población, servicios y datos sociales; los hospitales,
+cuarteles, colegios, centrales y faenas mineras están en su dirección real. Sirve para mirar el país de un vistazo y
+comparar comunas y regiones por rubro: salud, seguridad, educación, economía, población, riesgos y territorio.
+
+| Región Metropolitana con el rubro Seguridad | Lente de pobreza por comuna (SAE 2024) |
+|---|---|
+| ![Región Metropolitana con cuarteles y ficha regional](docs/images/chile-seguridad.jpg) | ![Chile coloreado por pobreza](docs/images/chile-pobreza.jpg) |
+
+![Chile completo con sus islas y el Territorio Chileno Antártico a tamaño real](docs/images/chile-hero.jpg)
+
+## Cómo se hizo
+- **Motor y arte:** el de [usaciv](https://karpathy.ai/usaciv/) (Andrej Karpathy, MIT): sitio estático con módulos ES y
+  Canvas 2D, sin frameworks ni build.
+- **Adaptación a Chile (Jorge Espinoza, con Kira Code):** proyección y grilla de hexágonos propias para un país largo
+  y angosto (5 km nacional y 0,5–1,2 km por región), islas en recuadros, la Antártica chilena en proyección polar, interfaz
+  en español organizada por rubros, fichas por comuna y una tubería en Python (`chile/`) que baja, limpia y cruza los
+  datos oficiales.
+- **Carga liviana:** los datos se separan en archivos por lente y por región y se piden a medida que se necesitan.
+
 El README original de usaciv quedó en `docs/README-usaciv.md`.
 
 
