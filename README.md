@@ -106,19 +106,43 @@ python3 chile/flujos.py                  # trade.json (personas, marítima, aér
 ```
 `chile/economia.py` (PIB regional y comunal estimado) lo usa `build.py`.
 
-## Fuentes (`chile/raw/`, cada carpeta con su `NOTAS.md`)
-- Salud: DEIS-MINSAL (establecimientos 25-11-2026, camas REM20). Educación: Mineduc 2026.
-- Población y social: INE Censo 2024 (tabulados y base por manzana), MDSF estimaciones SAE (Casen 2024),
-  Superintendencia de Salud y FONASA 2024, INE estadísticas vitales.
-- Economía: Banco Central (PIB regional por actividad), SII (empresas por comuna y rubro).
-- Seguridad: cuarteles de Carabineros y compañías de Bomberos (vía SENAPRED / bomberos.cl), PDI (capa anterior a 2018),
-  Defensa (OpenStreetMap: no hay listado oficial abierto).
-- Riesgos: CONAF (incendios por comuna), SERNAGEOMIN (remociones en masa), SHOA (cartas de inundación por tsunami).
-- Flujos: Censo 2024 (comuna de trabajo), DIRECTEMAR 2025 (cabotaje), JAC (tráfico aéreo).
-- Recursos: CNE (centrales de generación, jun. 2024), SERNAGEOMIN (catastro de instalaciones mineras, abr. 2025), DGA
-  (embalses), MOP Vialidad (Plan Nacional de Censos de Tránsito 2024-2025). Social: MDSF RSH (oct. 2026), Casen 2017
-  (arriendo), SIEDU del INE (tiempos de viaje).
-- Territorio: CMN (monumentos nacionales), CONAF SNASPE, UNESCO; BCN (límites), Terrarium, WorldCover, Natural Earth.
+## Fuentes de los datos
+Todo sale de **datos abiertos oficiales**, descargados directamente desde cada institución (sin claves ni datos
+privados). Cada carpeta de `chile/raw/` trae un `NOTAS.md` con el archivo exacto usado, su fecha y cómo se procesó.
+Lo que es un cálculo propio va marcado en el mapa con el sello **ESTIMADO**; todo lo demás es el dato oficial tal cual.
+
+| Tema | Institución | Conjunto de datos | Fecha | Enlace |
+|---|---|---|---|---|
+| Población | INE | Censo de Población y Vivienda 2024 (tabulados y base por manzana; comuna de trabajo) | 2024 | [censo2024.ine.gob.cl](https://censo2024.ine.gob.cl/resultados/) |
+| Natalidad | INE | Estadísticas vitales | — | [ine.gob.cl](https://www.ine.gob.cl/estadisticas/sociales/demografia-y-vitales) |
+| Salud | DEIS – MINSAL | Establecimientos de salud | 25-11-2026 | [deis.minsal.cl](https://deis.minsal.cl/) |
+| Camas | DEIS – MINSAL | REM 20: camas y ocupación por hospital | ene–oct 2026 | [deis.minsal.cl](https://deis.minsal.cl/) |
+| Previsión de salud | Superintendencia de Salud y FONASA | Beneficiarios por comuna | 2024 | [superdesalud.gob.cl](https://www.superdesalud.gob.cl/) |
+| Educación | Mineduc | Directorio de establecimientos y matrícula | 2026 | [datosabiertos.mineduc.cl](https://datosabiertos.mineduc.cl/) |
+| Pobreza | Ministerio de Desarrollo Social | Estimaciones comunales de pobreza (SAE, Casen 2024) | 2024 | [datos MDSF](https://bid-ckan.ministeriodesarrollosocial.gob.cl/) |
+| Vulnerabilidad | Ministerio de Desarrollo Social | Registro Social de Hogares (tramo 40 %) | oct 2026 | [datos MDSF](https://bid-ckan.ministeriodesarrollosocial.gob.cl/) |
+| Arriendo | Ministerio de Desarrollo Social | Encuesta Casen | 2017 | [observatorio.ministeriodesarrollosocial.gob.cl](https://observatorio.ministeriodesarrollosocial.gob.cl/) |
+| Tiempos de viaje | INE | SIEDU (indicadores urbanos) | — | [ine.gob.cl](https://www.ine.gob.cl/) |
+| PIB regional | Banco Central | Cuentas nacionales regionales por actividad | — | [si3.bcentral.cl](https://si3.bcentral.cl/Siete/) |
+| Empresas | SII | Empresas por comuna y rubro | — | [sii.cl](https://www.sii.cl/sobre_el_sii/estadisticas_de_empresas.html) |
+| Carabineros y Bomberos | SENAPRED (Datos para Resiliencia) | Cuarteles de Carabineros y compañías de Bomberos | — | [datospararesiliencia.cl](https://datospararesiliencia.cl/) |
+| PDI | PDI | Unidades policiales (capa anterior a 2018) | <2018 | — |
+| Defensa | OpenStreetMap | Unidades militares (no hay listado oficial abierto) | — | [openstreetmap.org](https://www.openstreetmap.org/) |
+| Incendios | CONAF | Ocurrencia y daño por comuna 1985–2024 | 2024 | [conaf.cl](https://www.conaf.cl/incendios-forestales/) |
+| Remociones en masa | SERNAGEOMIN | Catastro de remociones en masa 1762–2021 | 2021 | [sernageomin.cl](https://www.sernageomin.cl/) |
+| Tsunami | SHOA | Cartas de inundación por tsunami (CITSU) | — | [shoa.cl](https://www.shoa.cl/) |
+| Energía | CNE | Centrales de generación eléctrica | jun 2024 | [energiaabierta.cl](https://energiaabierta.cl/) |
+| Minería | SERNAGEOMIN | Catastro de instalaciones mineras | abr 2025 | [sernageomin.cl](https://www.sernageomin.cl/) |
+| Agua | DGA | Embalses de Chile | — | [dga.mop.gob.cl](https://dga.mop.gob.cl/) |
+| Tránsito | MOP – Vialidad | Plan Nacional de Censos de Tránsito | 2024–2025 | [vialidad.mop.gob.cl](https://vialidad.mop.gob.cl/) |
+| Carga marítima | DIRECTEMAR | Cabotaje entre puertos | 2025 | [directemar.cl](https://www.directemar.cl/) |
+| Vuelos | JAC | Tráfico aéreo nacional | — | [datos.gob.cl](https://datos.gob.cl/) |
+| Patrimonio | CMN, CONAF, UNESCO | Monumentos nacionales, SNASPE, Patrimonio Mundial | — | [monumentos.gob.cl](https://www.monumentos.gob.cl/) · [whc.unesco.org](https://whc.unesco.org/es/statesparties/cl) |
+| Límites | BCN | División político-administrativa | — | [bcn.cl](https://www.bcn.cl/siit/mapas_vectoriales) |
+| Terreno | ESA · Mapzen/AWS · Natural Earth | WorldCover (cobertura de suelo), Terrarium (relieve), Natural Earth (costas y países) | — | [esa-worldcover.org](https://esa-worldcover.org/) · [naturalearthdata.com](https://www.naturalearthdata.com/) |
+
+**Estimado:** el PIB por comuna reparte el PIB regional del Banco Central según los trabajadores por rubro del SII
+(las comunas con muchas casas matrices salen infladas).
 
 ## Sin dato abierto (buscado el 30-11-2026)
 - Camas de clínicas privadas: ni DEIS, ni la Superintendencia ni Clínicas de Chile las publican por establecimiento.
