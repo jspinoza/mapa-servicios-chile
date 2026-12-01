@@ -19,6 +19,23 @@ comparar comunas y regiones por rubro: salud, seguridad, educación, economía, 
 
 ![Chile completo con sus islas y el Territorio Chileno Antártico a tamaño real](docs/images/chile-hero.jpg)
 
+## Qué datos puedes ver (ejemplos reales)
+Cada comuna y cada región tiene su ficha con números oficiales, comparados con el promedio de Chile:
+
+| Rubro | Qué muestra | Ejemplo |
+|---|---|---|
+| **Salud** | Hospitales públicos, clínicas, urgencias (SAPU, SAR, SUR), CESFAM, CECOSF, postas, COSAM; **camas** por hospital y camas críticas (UCI + UTI) | Región Metropolitana: **8.267 camas públicas**, 16,6 camas críticas por 100 mil hab. (Chile 15,9), 40 hospitales públicos y 84 clínicas |
+| **Seguridad** | Cuarteles de Carabineros, PDI, compañías de Bomberos y unidades de Defensa, en su dirección | Cada cuartel como ícono en el mapa; al tocar la fila de la ficha, esos lugares laten |
+| **Educación** | Colegios y matrícula (Mineduc 2026), escolaridad | Providencia: 83 colegios y 29,6 mil estudiantes |
+| **Prosperidad** | PIB por habitante (ESTIMADO), desocupación, empresas, en qué trabaja la gente; centrales, faenas mineras y embalses | Providencia: desocupación 4,2 % (Chile 8,7 %), 92.190 empresas con casa matriz |
+| **Población y bienestar** | Habitantes del Censo 2024, edades, natalidad, pobreza por ingresos y multidimensional, hogares del RSH, arriendo | Providencia: 143.974 habitantes, pobreza por ingresos 1,2 % (Chile 17,5 %) |
+| **Riesgos** | Incendios forestales (CONAF), remociones en masa (SERNAGEOMIN), zonas de inundación por tsunami (SHOA) | Comunas con su exposición marcada |
+| **Vida diaria y flujos** | Viajes al trabajo entre comunas, cabotaje entre puertos, vuelos nacionales, tránsito en carreteras | Líneas de flujo sobre el mapa |
+| **Territorio y fe** | Monumentos nacionales, parques (SNASPE), Patrimonio UNESCO, religión | Maravillas dibujadas en el mapa |
+
+Además hay **lentes** que pintan todo Chile según un indicador (pobreza, distancia a un hospital, PIB por habitante…),
+con su escala y su fuente.
+
 ## Cómo se hizo
 - **Motor y arte:** el de [usaciv](https://karpathy.ai/usaciv/) (Andrej Karpathy, MIT): sitio estático con módulos ES y
   Canvas 2D, sin frameworks ni build.
