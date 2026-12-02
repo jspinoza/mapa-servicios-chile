@@ -55,17 +55,35 @@ function montar(app, data, listo) {
     // 4 arriba-izq, 5 arriba; el contorno va en el mismo sentido que el rectángulo grande.
     const fuera = (i) => !(own[i] >= 0 || (w.water || w.raw.water)?.[i] === 3); // todo lo que no es Chile, salvo los lagos
     const P = (i, k) => [g.cx(i) + K[k][0], g.cy(i) + K[k][1]];
+    // Donde los dos vecinos de arriba (o de abajo) tampoco son Chile, el borde va recto a la altura de la punta: se mete
+    // en ellos, que igual son zona. Así el mar abierto son unos pocos tramos rectos y no cientos de miles de esquinas.
+    const fueraN = (n) => n < 0 || fuera(n);
+    const hw = (g.W / 2) * 1.03, tip = g.R * 1.03;
+    let pts = [];
+    const add = (x, y) => {
+      const n = pts.length;
+      // tramo horizontal: se estira el último punto en vez de agregar otro
+      if (n >= 4 && pts[n - 1] === y && pts[n - 3] === y) pts[n - 2] = x;
+      else pts.push(x, y);
+    };
     for (let r = 0; r < g.rows; r++) {
       for (let c = 0; c < g.cols; c++) {
         const a = r * g.cols + c;
         if (!fuera(a)) continue;
         let b = a;
         while (c + 1 < g.cols && fuera(b + 1)) { b++; c++; }
-        const pts = [];
-        for (let i = a; i <= b; i++) pts.push(P(i, 4), P(i, 5));
-        pts.push(P(b, 0), P(b, 1));
-        for (let i = b; i >= a; i--) pts.push(P(i, 2), P(i, 3));
-        pts.forEach(([x, y], n) => (n ? z.lineTo(x, y) : z.moveTo(x, y)));
+        pts = [];
+        for (let i = a; i <= b; i++) {
+          if (fueraN(g.neighbour(i, 4)) && fueraN(g.neighbour(i, 5))) { const x = g.cx(i), y = g.cy(i) - tip; add(x - hw, y); add(x + hw, y); }
+          else { add(...P(i, 4)); add(...P(i, 5)); }
+        }
+        add(...P(b, 0)); add(...P(b, 1));
+        for (let i = b; i >= a; i--) {
+          if (fueraN(g.neighbour(i, 1)) && fueraN(g.neighbour(i, 2))) { const x = g.cx(i), y = g.cy(i) + tip; add(x + hw, y); add(x - hw, y); }
+          else { add(...P(i, 2)); add(...P(i, 3)); }
+        }
+        z.moveTo(pts[0], pts[1]);
+        for (let k = 2; k < pts.length; k += 2) z.lineTo(pts[k], pts[k + 1]);
         z.closePath();
       }
     }
