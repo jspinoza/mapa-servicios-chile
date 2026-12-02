@@ -335,19 +335,24 @@ function drawEdgeFog(ctx, vp, W, H) {
 }
 
 
+const bandPaths = new WeakMap();
 function drawBorders(ctx, w, s, Rpx, lens) {
   // Inner colour band per state (Civ-style), then the edge lines.
   for (const [st, segs] of w.bands) {
-    ctx.beginPath();
-    for (let k = 0; k < segs.length; k += 8) {
-      ctx.moveTo(segs[k], segs[k + 1]);
-      ctx.lineTo(segs[k + 2], segs[k + 3]);
-      ctx.lineTo(segs[k + 6], segs[k + 7]);
-      ctx.lineTo(segs[k + 4], segs[k + 5]);
-      ctx.closePath();
+    let path = bandPaths.get(segs); // se arma una vez por región y se reusa (ver strokeSegs)
+    if (!path) {
+      path = new Path2D();
+      for (let k = 0; k < segs.length; k += 8) {
+        path.moveTo(segs[k], segs[k + 1]);
+        path.lineTo(segs[k + 2], segs[k + 3]);
+        path.lineTo(segs[k + 6], segs[k + 7]);
+        path.lineTo(segs[k + 4], segs[k + 5]);
+        path.closePath();
+      }
+      bandPaths.set(segs, path);
     }
     ctx.fillStyle = css(w.stateColor[st], lens ? 0.45 : 0.62);
-    ctx.fill();
+    ctx.fill(path);
   }
   // The smoothed shore (render/art/water.js drawShore) draws the waterline; a stroke along the hex edges here would
   // bring the hex staircase back, so it is only drawn when hexes are too small for the shore pass's lobes.

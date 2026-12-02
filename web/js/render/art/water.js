@@ -879,13 +879,20 @@ function strokePolyline(ctx, p) {
 }
 
 /** Stroke flat [x0, y0, x1, y1, ...] segment pairs in one path. */
+// Los segmentos no cambian: el trazo se arma una vez (Path2D) y se reusa en cada redibujo (armarlo cada vez, con todo
+// Chile, trababa el arrastre).
+const segPaths = new WeakMap();
 export function strokeSegs(ctx, segs, style, width) {
-  ctx.beginPath();
-  for (let k = 0; k < segs.length; k += 4) {
-    ctx.moveTo(segs[k], segs[k + 1]);
-    ctx.lineTo(segs[k + 2], segs[k + 3]);
+  let path = segPaths.get(segs);
+  if (!path) {
+    path = new Path2D();
+    for (let k = 0; k < segs.length; k += 4) {
+      path.moveTo(segs[k], segs[k + 1]);
+      path.lineTo(segs[k + 2], segs[k + 3]);
+    }
+    segPaths.set(segs, path);
   }
   ctx.strokeStyle = style;
   ctx.lineWidth = width;
-  ctx.stroke();
+  ctx.stroke(path);
 }
