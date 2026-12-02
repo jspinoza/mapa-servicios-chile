@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Muestrario de maravillas</title>
+<body style="margin:0;background:#3a4a3a"><canvas id="c"></canvas>
+<script type="module">
+import { PAINT, plaque } from "../js/ext/maravillas/index.js";
+const items = await fetch("../data/maravillas.json").then((r) => r.json()).then((d) => d.items);
+const vistos = new Map(); for (const it of items) if (!vistos.has(it.paint)) vistos.set(it.paint, it);
+const lista = [...vistos.values()], S = 1.6, CW = 190, CH = 190, cols = 6;
+const c = document.getElementById("c"); c.width = cols * CW; c.height = Math.ceil(lista.length / cols) * CH;
+const ctx = c.getContext("2d");
+lista.forEach((it, n) => {
+  ctx.save(); ctx.translate((n % cols) * CW + CW / 2, Math.floor(n / cols) * CH + 80); ctx.scale(S, S);
+  (PAINT[it.paint] || PAINT[it.id] || PAINT._default)(ctx); plaque(ctx, it); ctx.restore();
+});
+document.title = "listo";
+</script>

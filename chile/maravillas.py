@@ -38,6 +38,35 @@ SANTIAGO = [
     ("virgen", "Cerro San Cristóbal", -70.6330, -33.4250, "La Virgen y el Parque Metropolitano, el parque urbano más grande de Chile."),
     ("yeso", "Embalse El Yeso", -70.0890, -33.6760, "Reserva de agua potable de Santiago, en el Cajón del Maipo."),
 ]
+# Parques: nombre bien escrito (SNASPE los trae sin tildes ni apóstrofos) y el dibujo que le toca según el paisaje
+NOMBRE_PARQUE = {
+    "Bernardo OHiggins": "Bernardo O'Higgins", "Alberto D Agostini": "Alberto de Agostini",
+    "Archipielago Juan Fernandez": "Archipiélago Juan Fernández", "Conguillio": "Conguillío", "Volcan Isluga": "Volcán Isluga",
+    "Vicente Perez Rosales": "Vicente Pérez Rosales", "Rio Clarillo": "Río Clarillo", "Chiloe": "Chiloé",
+    "Pan De Azucar": "Pan de Azúcar", "Cabo De Hornos": "Cabo de Hornos", "Laguna Del Laja": "Laguna del Laja",
+    "Llanos De Challe": "Llanos de Challe", "Torres Del Paine": "Torres del Paine", "Isla Guamblin": "Isla Guamblin",
+    "Kawesqar": "Kawésqar", "Hornopiren": "Hornopirén", "Pumalin": "Pumalín", "Nonguen": "Nonguén",
+    "Pali-Aike": "Pali Aike", "Glaciares de Santiago": "Glaciares de Santiago",
+}
+DIBUJO_PARQUE = {
+    "volcan": ["Villarrica", "Puyehue", "Volcán Isluga", "Lauca", "Nevado Tres Cruces", "Llullaillaco", "Vicente Pérez Rosales",
+               "Melimoyu", "Corcovado", "Hornopirén", "Laguna del Laja"],
+    "araucaria": ["Conguillío", "Nahuelbuta", "Tolhuaca", "Huerquehue"],
+    "glaciar": ["Bernardo O'Higgins", "Laguna San Rafael", "Glaciares de Santiago", "Queulat", "Alberto de Agostini"],
+    "torres": ["Torres del Paine", "Cerro Castillo"],
+    "desierto": ["Pan de Azúcar", "Llanos de Challe", "Morro Moreno"],
+    "flores": ["Desierto Florido"],
+    "palmas": ["La Campana", "Fray Jorge"],
+    "cascada": ["Radal Siete Tazas", "Río Clarillo"],
+    "alerce": ["Alerce Andino", "Alerce Costero", "Pumalín", "Nonguén", "Chiloé"],
+    "altiplano": ["Salar del Huasco"],
+    "isla": ["Archipiélago Juan Fernández", "Isla Guamblin", "Isla Magdalena"],
+    "fiordo": ["Kawésqar", "Yendegaia", "Cabo de Hornos"],
+    "estepa": ["Pali Aike", "Patagonia"],
+}
+PARQUE_DIBUJO = {n: d for d, ns in DIBUJO_PARQUE.items() for n in ns}
+
+
 CAT = {"Monumento Histórico": ("monumento", "Monumento histórico"), "Zona Típica o Pintoresca": ("zona_tipica", "Zona típica"),
        "Santuario de la Naturaleza": ("santuario", "Santuario de la naturaleza")}
 TIPOS = [
@@ -62,7 +91,7 @@ def main():
     items = []
     for mid, name, lon, lat, anio, desc in UNESCO:
         x, y = proj(lon, lat, pr)
-        items.append({"id": mid, "paint": "unesco", "name": name, "kind": "maravilla", "x": round(x, 3), "y": round(y, 3), "desc": desc})
+        items.append({"id": mid, "paint": mid, "name": name, "kind": "maravilla", "x": round(x, 3), "y": round(y, 3), "desc": desc})
     for mid, name, lon, lat, desc in SANTIAGO:
         x, y = proj(lon, lat, pr)
         items.append({"id": mid, "paint": mid, "name": name, "kind": "maravilla", "x": round(x, 3), "y": round(y, 3), "desc": desc})
@@ -77,7 +106,12 @@ def main():
         x, y = proj(lon, lat, pr)
         sup = (p.get("SUPERFICIE") or "").replace(".", "").replace(",", ".")
         desc = f"Parque nacional (CONAF, SNASPE)" + (f": {float(sup):,.0f} ha".replace(",", ".") if sup else "") + "."
-        items.append({"id": "pn_" + str(p.get("OBJECTID")), "paint": "parque", "name": p.get("NOMBRE_TOT") or p.get("NOMBRE_UNI"),
+        corto = (p.get("NOMBRE_TOT") or p.get("NOMBRE_UNI") or "").replace("Parque Nacional ", "").strip()
+        corto = NOMBRE_PARQUE.get(corto, corto)
+        nombre = "Parque Nacional " + corto
+        if any(i["name"] == nombre for i in items):
+            continue  # SNASPE parte algunos parques en dos polígonos: va un solo dibujo
+        items.append({"id": "pn_" + str(p.get("OBJECTID")), "paint": PARQUE_DIBUJO.get(corto, "parque"), "name": nombre,
                       "kind": "maravilla", "x": round(x, 3), "y": round(y, 3), "desc": desc})
     with open(os.path.join(DATA, "maravillas.json"), "w", encoding="utf-8") as fh:
         json.dump({"items": items, "vintage": "UNESCO · CONAF (SNASPE, vía SMA)"}, fh, ensure_ascii=False, separators=(",", ":"))
