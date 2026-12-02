@@ -224,7 +224,7 @@ async function main() {
   const toNational = (c) => (c ? cityById.get(c.id) || c : c);
 
   const state = {
-    cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: !!w.resources,
+    cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false,
     highlight: null, // {cells?, cities?, states?, resources?, dimOthers?, color?} (render/overlays.js)
     resourceFilter: null, // {types?: Set<typeId>, minValue?: number}
   };
@@ -517,9 +517,12 @@ async function main() {
   const landBox = (() => {
     const g = w.grid, own = w.raw.owner;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    // Chile: el encuadre de inicio es el continente (hasta el cabo de Hornos); la Antártica queda abajo, para explorarla
+    const sur = Math.max(...cities.filter((c) => c.id !== "12202").map((c) => c.y)) + 4 * g.R;
     for (let i = 0; i < g.size; i++) {
       if (!(own[i] >= 0)) continue;
       const x = g.cx(i), y = g.cy(i);
+      if (y > sur) continue;
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (y < y0) y0 = y;

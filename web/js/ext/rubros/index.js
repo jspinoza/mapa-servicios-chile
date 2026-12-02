@@ -99,7 +99,8 @@ export function install(app) {
     document.body.dataset.rubro = r.id;
     app.lensDock?.setFilter?.(r.groups || null);
     app.setLens(r.id && hayLente(r.lens) ? r.lens : null);
-    app.setShowResources?.(!r.id || !!r.resources);
+    // sin rubro elegido el mapa parte limpio: los íconos aparecen al elegir un rubro (o con el botón Íconos)
+    app.setShowResources?.(!!r.id && !!r.resources);
     if (solo && !tiposDe(r.resources || "").some((t) => t.id === solo)) solo = null;
     app.setResourceFilter?.(filtroRubro());
     // la ficha abierta se vuelve a armar con las secciones del rubro
