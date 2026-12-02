@@ -303,7 +303,7 @@ export async function install(app) {
       cv.restoreCam = true;
       cv.city = null;
       document.body.classList.add("cv-on");
-      if (app.w.resources && !app.state.showResources) {
+      if (!app.state.showResources) {
         cv.resForced = true;
         app.setShowResources(true);
       }

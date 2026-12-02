@@ -1,5 +1,5 @@
 import { Camera } from "./camera.js";
-import { prepareWorld, applyLens, stateIndex } from "./world.js";
+import { prepareWorld, prepareResources, applyLens, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
@@ -73,11 +73,13 @@ const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
 async function main() {
-  const [world, cities, nation, lenses, sources, resources, statesData] = await Promise.all([
+  const [world, cities, nation, lenses, sources, statesData] = await Promise.all([
     loadJSON("world", false, true), loadJSON("cities", false, true), loadJSON("nation", false, true),
-    loadJSON("lentes/index", true).then((l) => l || loadJSON("lenses", true, true)), loadJSON("sources", true), loadJSON("resources", true, true), loadJSON("states", true),
+    loadJSON("lentes/index", true).then((l) => l || loadJSON("lenses", true, true)), loadJSON("sources", true), loadJSON("states", true),
   ]);
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
+  // Los íconos (resources.json, ~5 MB) no entran al arranque: se bajan apenas el mapa está en pantalla (cargarIconos)
+  let resources = null;
   const w = prepareWorld(world, cities, { resources });
   // --- detalle: grilla fina de cada región (web/data/detalle/<cod>/), dibujada encima al acercarse ----------------
   // Cada comuna queda con muchos hexágonos (0,5 a 1,2 km según la región), con sus límites y cada establecimiento en su
@@ -263,7 +265,8 @@ async function main() {
     requestDraw();
     url.schedule();
   });
-  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, states });
+  const pediaData = { world, nation, lenses: lensFile, sources: sources || [], w, resources, states };
+  const pedia = initPedia(pediaData);
   const help = initHelp();
 
   // --- static layer cache ----------------------------------------------------------------------------------------
@@ -1104,13 +1107,14 @@ async function main() {
   // --- resources toggle + minimap toggle -------------------------------------------------------------------------
   const resBtn = document.getElementById("btn-res");
   if (resBtn) {
-    resBtn.hidden = !w.resources;
+    resBtn.hidden = false;
     resBtn.innerHTML = `${icon("resources", "⛏️", { size: 15 })}<span>Íconos</span>`;
     const sync = () => {
       resBtn.classList.toggle("active", state.showResources);
       resBtn.setAttribute("aria-pressed", String(state.showResources));
     };
     resBtn.onclick = () => {
+      if (!w.resources) { cargarIconos().then(() => { if (w.resources) resBtn.click(); }); return; }
       state.showResources = !state.showResources;
       sync();
       requestDraw();
@@ -1420,7 +1424,7 @@ async function main() {
       const all = [null, ...lensFile.lenses];
       const step = e.shiftKey ? -1 : 1;
       setLens(all[(all.indexOf(state.lens) + step + all.length) % all.length]);
-    } else if (k === "r" && w.resources) resBtn?.click();
+    } else if (k === "r") resBtn?.click();
   });
   window.addEventListener("keyup", (e) => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1464,10 +1468,27 @@ async function main() {
     requestDraw();
     return true;
   }
+  // Íconos: una sola descarga, compartida por todo lo que los pida (botón, rubro, ficha, vista de comuna…)
+  let iconosP = null;
+  function cargarIconos() {
+    if (!iconosP) iconosP = loadJSON("resources", true).then((r) => {
+      if (!r) return null;
+      resources = r;
+      w.resources = prepareResources(r);
+      app.data.resources = r;
+      pediaData.resources = r;
+      cache.key = null;
+      requestDraw();
+      events.emit("data", { name: "resources", data: r });
+      return r;
+    });
+    return iconosP;
+  }
   Object.assign(app, {
     // data. Optional files arrive via loadData(name) (and the "data" event); see docs/DATA_CONTRACTS.md.
     data: { world, cities, states, nation, lenses: lensFile, resources, sources: sources || [], counties: null },
     loadData,
+    cargarIconos,
     loadCounties: () => loadData("counties"),
     w, cam, state, cityById, lensById,
     // detalle (solo lectura): si la grilla fina se dibuja ahora y si una comuna está en ella; focusCity la encuadra
@@ -1511,7 +1532,8 @@ async function main() {
     highlightBounds: (h = state.highlight) => highlightBounds(w, h),
     setResourceFilter(f) { state.resourceFilter = f || null; requestDraw(); },
     setShowResources(on) {
-      if (!!on !== state.showResources && w.resources) resBtn?.click();
+      if (!w.resources) { if (on) cargarIconos().then(() => app.setShowResources(true)); return; }
+      if (!!on !== state.showResources) resBtn?.click();
     },
     // selection, lenses, camera
     selectCity(city, { fly = true } = {}) {
@@ -1595,6 +1617,7 @@ async function main() {
   let quitado = false;
   const quitar = () => {
     if (quitado) return; quitado = true;
+    setTimeout(cargarIconos, 300); // los íconos, cuando el mapa ya se ve
     requestAnimationFrame(() => requestAnimationFrame(() => { loadingEl.classList.add("fuera"); setTimeout(() => loadingEl.remove(), 400); }));
   };
   extP.then(() => app.mundoListo?.catch(() => {}))

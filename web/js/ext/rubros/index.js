@@ -33,15 +33,23 @@ export function install(app) {
   const sf = document.getElementById("salud-filtro");
   if (sf) sf.style.display = "none";
 
-  const res = app.data?.resources;
   window.chileRecursos = () => app.data?.resources; // la ficha (ui/cityPanel.js) lista los hospitales con un tipo de cama
+  // los íconos llegan después del arranque (app.cargarIconos): el conteo se arma cuando están
   const count = {};
-  for (const it of res?.items || []) count[it.type] = (count[it.type] || 0) + 1;
+  let contados = null;
+  const contar = () => {
+    const res = app.data?.resources;
+    if (!res || res === contados) return;
+    contados = res;
+    for (const k in count) delete count[k];
+    for (const it of res.items || []) count[it.type] = (count[it.type] || 0) + 1;
+    for (const t of res.types || []) COLOR[t.id] = t.color || "#e8c46a";
+  };
   const hayLente = (id) => !id || (app.data.lenses?.lenses || []).some((l) => l.id === id);
   let actual = "";
   let solo = null; // tipo de establecimiento (solo con Salud o Seguridad)
   const catDe = (t) => t.category || "salud";
-  const tiposDe = (cat) => (res?.types || []).filter((t) => catDe(t) === cat);
+  const tiposDe = (cat) => (app.data?.resources?.types || []).filter((t) => catDe(t) === cat);
   // filtro de íconos: el tipo elegido o, si no, todos los del rubro
   const filtroRubro = () => {
     const r = rubro();
@@ -49,7 +57,7 @@ export function install(app) {
     if (r.resources) return { types: new Set(tiposDe(r.resources).map((t) => t.id)) };
     // "Todos": salud y seguridad; el patrimonio (1.300 monumentos) solo con Territorio y los recursos (3.000 centrales,
     // faenas y embalses) solo con Prosperidad
-    return { types: new Set((res?.types || []).filter((t) => !["patrimonio", "recursos", "transporte", "educacion"].includes(catDe(t))).map((t) => t.id)) };
+    return { types: new Set((app.data?.resources?.types || []).filter((t) => !["patrimonio", "recursos", "transporte", "educacion"].includes(catDe(t))).map((t) => t.id)) };
   };
 
   const btn = document.createElement("button");
@@ -70,6 +78,7 @@ export function install(app) {
 
   const rubro = () => RUBROS.find((r) => r.id === actual) || RUBROS[0];
   function render() {
+    contar();
     const r = rubro();
     btn.classList.toggle("active", !!r.id);
     btn.innerHTML = `<span aria-hidden="true">${r.emoji}</span><span>${r.id ? r.label : "Rubro"}</span><span class="caret" aria-hidden="true">▾</span>`;
@@ -125,7 +134,7 @@ export function install(app) {
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pop.hidden) close(); });
   // --- fila del panel pulsada: ese tipo de establecimiento de la comuna late en el mapa unos segundos ---------------
-  const COLOR = Object.fromEntries((res?.types || []).map((t) => [t.id, t.color || "#e8c46a"]));
+  const COLOR = {}; // se llena en contar(), cuando llegan los íconos
   let pulso = null; // {items, color, t0, hasta}
   let rafPulso = 0;
   const DURA = 6000;
@@ -169,8 +178,10 @@ export function install(app) {
     app.setResourceFilter?.(filtroRubro()); // vuelve el filtro del menú
     app.requestDraw();
   }
-  window.addEventListener("chile:tipo", (e) => {
+  app.on?.("data", (d) => { if (d?.name === "resources") render(); });
+  window.addEventListener("chile:tipo", async (e) => {
     const { tipo, comuna, cama } = e.detail || {};
+    if (!app.data.resources) await app.cargarIconos?.();
     // las urgencias de la ficha incluyen el servicio de urgencia de los hospitales (it.urgencia), que se dibujan con su H
     const items = (app.data.resources?.items || []).filter((it) => +it.cbsa === +comuna && (cama ? it.camas?.[cama] > 0 : it.type === tipo || (tipo === "urgencia" && it.urgencia)));
     const tipos = new Set(items.map((it) => it.type));
