@@ -18,6 +18,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Poner la versión en la esquina del mapa
+        run: |
+          V="v1.$(git rev-list --count HEAD) · $(TZ=America/Santiago date +%d-%m-%Y) · $(git rev-parse --short HEAD)"
+          sed -i "s|>versión local<|>${V}<|" web/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
